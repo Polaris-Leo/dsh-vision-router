@@ -3,6 +3,8 @@ import https from 'node:https'
 
 const imageLimit = 16 * 1024 * 1024
 const responseLimit = 1024 * 1024
+const supported = type => /^image\/(png|jpeg|webp|gif)$/.test(type)
+const invalidImage = '图片格式不支持或总大小超过 16 MiB。'
 
 // A single direct POST. No global fetch interceptors, proxy agent, retries or redirects.
 function post({ endpoint, apiKey }, body, signal) {
@@ -67,16 +69,20 @@ export async function describe(ctx, config, refs, args, exec) {
   })
   if (approval !== 'allowed-once') throw new Error('未获本次发送许可，不要重试。')
   const signal = AbortSignal.any([pending, AbortSignal.timeout(60000)])
+  signal.throwIfAborted()
+  // Let the attachment service report missing metadata, as before.
+  if (images.some(ref => ref.mediaType != null && !supported(ref.mediaType))) throw new Error(invalidImage)
   const content = [{ type: 'text', text: args.question }]
   let bytes = 0
   for (const ref of images) {
     signal.throwIfAborted()
     const { data } = await ctx.attachments.readImage(ref, signal)
     bytes += data.length
-    if (!/^image\/(png|jpeg|webp|gif)$/.test(ref.mediaType) || !data.length || bytes > imageLimit) {
-      throw new Error('图片格式不支持或总大小超过 16 MiB。')
-    }
-    const url = 'data:' + ref.mediaType + ';base64,' + Buffer.from(data).toString('base64')
+    if (!supported(ref.mediaType) || !data.length || bytes > imageLimit) throw new Error(invalidImage)
+    // Encode only the returned view, even when it shares a larger backing buffer.
+    const buffer = data instanceof Uint8Array
+      ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : Buffer.from(data)
+    const url = 'data:' + ref.mediaType + ';base64,' + buffer.toString('base64')
     content.push({ type: 'image_url', image_url: { url } })
   }
   signal.throwIfAborted()

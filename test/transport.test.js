@@ -25,7 +25,7 @@ test('exact POST and no retry, fallback or redirect', async t => {
   const refs = ['a','b'].map(c => ({ mediaType: 'image/webp', attachmentId: 'sha256:' + c.repeat(64) }))
   const ctx = {
     approval: { request: async () => 'allowed-once' },
-    attachments: { readImage: async ref => ({ data: Buffer.from(ref === refs[0] ? '1' : '2') }) },
+    attachments: { readImage: async ref => ({ data: ref === refs[0] ? Buffer.from('x1y').subarray(1, 2) : Uint8Array.of(0, 50, 0).subarray(1, 2) }) },
   }
   const send = () => describe(ctx, config, refs, { question: 'compare', json: true }, { signal })
   assert.equal(await send(), '{"result":"ok"}')
@@ -45,4 +45,17 @@ test('exact POST and no retry, fallback or redirect', async t => {
     assert.equal(requests.length, before + 1)
     assert.equal(requests.at(-1).path, '/exact')
   }
+})
+
+test('rejects unsupported batches after approval without reading any image', async () => {
+  const signal = new AbortController().signal
+  const config = { enabled: true, signal, endpoint: 'https://example.invalid/', model: 'fixture' }
+  const refs = [{ mediaType: 'image/png' }, { mediaType: 'image/svg+xml' }]
+  const events = []
+  const ctx = {
+    approval: { request: async () => { events.push('approval'); return 'allowed-once' } },
+    attachments: { readImage: async () => { events.push('read'); return { data: Buffer.of(1) } } },
+  }
+  await assert.rejects(describe(ctx, config, refs, { question: 'test' }, { signal }), /图片格式/)
+  assert.deepEqual(events, ['approval'])
 })

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 const source = readFileSync('src/client.js', 'utf8')
-function mount(orders = []) {
+function mount(orders = [], navigation = false) {
   let loader
   runInNewContext(source, {
     window: {
@@ -18,6 +18,7 @@ function mount(orders = []) {
   const mod = loader.factory(() => ({ memo: (fn) => fn }))
   const slots = []
   mod.apply({
+    inject: navigation ? function (_, fn) { fn(this) } : undefined,
     effect: (fn) => fn(),
     slots: {
       entries: () => orders.map((order) => ({ options: { order } })),
@@ -31,7 +32,7 @@ function mount(orders = []) {
   return slots
 }
 
-test('upstream settings placement and icon only, no plugin-manager tab or detail page', () => {
+test('settings placement and icon work without the optional navigation service', () => {
   const slots = mount()
   assert.deepEqual(
     slots.map((slot) => slot.name),
@@ -42,7 +43,10 @@ test('upstream settings placement and icon only, no plugin-manager tab or detail
   const order = slots[0].order
   assert(order >= 1000000)
   assert.equal(mount([order])[0].order, order + 1)
-  assert.doesNotMatch(source, /plugins\.tab|plugins\.bundle\.config|plugins\.row\.config/)
+  assert.doesNotMatch(source, /plugins\.tab|plugins\.row\.config/)
+  const shortcut = mount([], true).filter((entry) => entry.name === 'plugins.bundle.config')
+  assert.equal(shortcut.length, 1)
+  assert.equal(shortcut[0].key, '@nakiripolaris/dsh-vision-router')
 })
 
 async function renderSettings(overrides = {}) {

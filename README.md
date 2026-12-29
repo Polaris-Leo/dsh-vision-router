@@ -1,6 +1,6 @@
 # 视觉路由
 
-在 DeepSeek Harness 的「设置 → Vision Router」选择 DSH 已配置的视觉模型。默认关闭，不带预设供应商、模型、本地 OCR、更新检查或远程发现。插件不会修改主聊天模型。
+在 DeepSeek Harness 的「设置 → Vision Router」选择 DSH 已配置的视觉模型。也可以从「插件 → 我的 → 已安装 → @nakiripolaris/dsh-vision-router」点「打开识图设置」，进入同一张设置表单。默认关闭，不带预设供应商、模型、本地 OCR、更新检查或远程发现。插件不会修改主聊天模型。
 
 ## 使用
 

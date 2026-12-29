@@ -687,7 +687,7 @@ window.__ModuleLoader__.load({
                   tx('可选，例如重点核对表格合计', 'Optional instructions for the vision model'),
                 ),
                 div(
-                  'vr-advanced',
+                  'vr-limits',
                   field(
                     'limit',
                     tx('每轮查证上限（0 不限）', 'Checks per turn (0 unlimited)'),
@@ -772,6 +772,24 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'connection'],
       apply(ctx) {
+        // Keep credentials, pending edits and one-use test approvals in a single editor.
+        ctx.inject?.(['settingsNavigation'], (scope) => {
+          scope.effect(() =>
+            scope.slots.inject('plugins.bundle.config', function* () {
+              yield scope.slots.register(
+                { name: 'plugins.bundle.config', key: '@nakiripolaris/dsh-vision-router' },
+                () => div(
+                  'vr-settings',
+                  div('vr-head',
+                    hint(tx('管理识图模型、识图策略和连接测试。', 'Manage the vision model, strategy and connection test.')),
+                    button(tx('打开识图设置', 'Open vision settings'),
+                      () => scope.settingsNavigation.open({ section: id }), false, 'primary'),
+                  ),
+                ),
+              )
+            }),
+          )
+        })
         ctx.effect(() =>
           ctx.slots.inject('settings.section', function* () {
             yield ctx.slots.register(
@@ -800,7 +818,7 @@ window.__ModuleLoader__.load({
 function settingsStyles() {
   return String.raw`
 .vr-settings,.vr-group,.vr-confirm,.vr-copy,.vr-advanced{display:flex;flex-direction:column;min-width:0}
-.vr-settings{color:var(--dsw-alias-label-primary);gap:24px;padding:8px 0;container-type:inline-size}
+.vr-settings{color:var(--dsw-alias-label-primary);gap:16px;padding:4px 0;container-type:inline-size}
 .vr-settings h2,.vr-settings h3{margin:0;font-weight:500}
 .vr-settings h2{font-size:18px;line-height:28px}
 .vr-settings h3{font-size:13px;line-height:22px}
@@ -808,7 +826,7 @@ function settingsStyles() {
 .vr-settings .vr-row,.vr-settings .vr-actions,.vr-settings .vr-head,.vr-settings .vr-footer{display:flex;align-items:center;flex-wrap:wrap;min-width:0;gap:8px}
 .vr-settings .vr-head,.vr-settings .vr-row{justify-content:space-between}
 .vr-settings .vr-card{min-width:0;border:var(--dsh-hairline-width) solid var(--dsw-alias-settings-card-stroke);border-radius:var(--dsw-radius-xl);background:var(--dsw-alias-settings-card-fill);padding:0 16px}
-.vr-settings .vr-row,.vr-settings .vr-fold{font-size:14px;line-height:20px;padding:16px 0;gap:16px;overflow-wrap:anywhere}
+.vr-settings .vr-row,.vr-settings .vr-fold{font-size:14px;line-height:20px;padding:12px 0;gap:16px;overflow-wrap:anywhere}
 .vr-settings .vr-fold{padding:10px 0}
 .vr-settings .vr-row+.vr-row,.vr-settings .vr-fold+.vr-fold{border-top:var(--dsh-hairline-width) solid var(--dsw-alias-border-l2)}
 .vr-settings .vr-copy{gap:4px;flex:1 1 180px}
@@ -816,6 +834,8 @@ function settingsStyles() {
 .vr-settings .vr-feedback,.vr-settings .vr-error,.vr-settings .vr-card>.vr-hint{padding-bottom:12px}
 .vr-settings .vr-error{color:var(--dsw-alias-state-error-primary)}
 .vr-settings .vr-feedback{color:var(--dsw-alias-label-primary)}
+.vr-settings .vr-limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.vr-settings .vr-limits>*{min-width:0}
 .vr-settings .vr-advanced{padding:8px 0;gap:4px}
 .vr-settings #vr-diag .vr-row{padding:8px 0;font-size:13px}
 .vr-settings .vr-selected,.vr-model-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;min-width:0}

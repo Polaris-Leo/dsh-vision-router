@@ -1,6 +1,6 @@
 {
   "name": "@nakiripolaris/dsh-vision-router",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "从 DSH 已配置模型选择视觉模型，逐次授权识别图片与桌面选区",
   "license": "MIT",
   "author": "Polaris-Leo",
@@ -43,6 +43,8 @@
       "inject": [
         "@deepseek-ai/dsh-client-connection",
         "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
         "@deepseek-ai/dsh-client-ui-primitives"
       ]
     }

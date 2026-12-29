@@ -1,6 +1,6 @@
 {
   "name": "@nakiripolaris/dsh-vision-router",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "为 DeepSeek Harness 手动配置视觉接口，逐次确认后识别本轮图片",
   "license": "MIT",
   "author": "Polaris-Leo",

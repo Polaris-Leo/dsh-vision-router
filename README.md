@@ -4,7 +4,7 @@
 
 ## 使用
 
-1. 移除或停用其他注册了 `vision_describe` 的插件，避免工具重名。在 DSH 的插件管理页安装 `@nakiripolaris/dsh-vision-router@0.1.2`，或执行 `dsh plugin --profile web add @nakiripolaris/dsh-vision-router@0.1.2`。
+1. 移除或停用其他注册了 `vision_describe` 的插件，避免工具重名。在 DSH 的插件管理页安装 `@nakiripolaris/dsh-vision-router@0.1.3`，或执行 `dsh plugin --profile web add @nakiripolaris/dsh-vision-router@0.1.3`。
 2. 在「设置 → Vision Router」选择「添加视觉模型 → 手动接入」，填写 OpenAI Chat Completions 兼容接口的完整地址（含路径，如 `/v1/chat/completions`）、模型 ID 和可选的 Bearer 密钥。地址不会自动拼接。远程仅支持 HTTPS，本机回环 IP 也可用 HTTP。不接受地址中的账号、查询参数和锚点。
 3. 点击「添加并保存」，确认「启用视觉识别」已打开。保存不会联网。向支持工具调用的会话模型上传图片并提问，例如「请调用 vision_describe 比较两张图里的按钮文字」。在 DSH 审批提示中核对目标和工具参数后决定是否允许本次发送。
 

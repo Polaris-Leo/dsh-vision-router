@@ -108,6 +108,34 @@ test('distribution has no embedded addresses, install hooks or third-party depen
   assert(!pkg.dependencies && !pkg.optionalDependencies && !pkg.peerDependencies)
   for (const file of [...pkg.files, 'README.md', 'package.json', 'LICENSE']) {
     const source = readFileSync(file, 'utf8')
-    assert.doesNotMatch(source, /(?:https?|wss?|ftp):\/\/|\bfetch\s*\(|child_process|setInterval\s*\(/i, file)
+    if(file!=='src/screenshot.js') assert.doesNotMatch(source,/child_process/)
+    else assert.match(source,/['"]\/usr\/sbin\/screencapture['"]/)
+
+    assert.doesNotMatch(source, /(?:https?|wss?|ftp):\/\/|\bfetch\s*\(|setInterval\s*\(/i, file)
   }
+})
+
+test('legacy configurations keep their key and enforce local-only and tool toggles before approval', async t => {
+  const dir = directory(t)
+  const remote = endpoint.replace('http:', 'https:').replace('127.0.0.1', 'remote.invalid')
+  writeFileSync(join(dir,'settings.json'), JSON.stringify({ ...config, endpoint:remote, revision:'legacy' }))
+  const store = settings(dir)
+  const rpc = store.handler(() => true)
+  let { value } = await rpc('get', {}, signal, owner)
+  assert.equal(value.timeoutMs,60000)
+  assert.equal(value.tool,true)
+  assert.equal(value.localOnlyVision,false)
+  for (const patch of [{timeoutMs:999},{timeoutMs:600001},{timeoutMs:2000.1},{localOnlyVision:'true'},{tool:0}]) {
+    assert.equal((await rpc('save',{...value, ...patch,apiKey:'',keepKey:true},signal,owner)).ok,false)
+  }
+  const result = await rpc('save',{...value,localOnlyVision:true,timeoutMs:8000,apiKey:'',keepKey:true},signal,owner)
+  assert.equal(result.ok,true)
+  const current = settings(dir).snapshot()
+  assert.equal(current.apiKey,config.apiKey)
+  assert.equal(current.timeoutMs,8000)
+  const { describe } = await import('../src/vision.js')
+  const run = c => describe({approval:{request:async () => "rejected"}},c,[{}],{question:'test'},{signal})
+  await assert.rejects(run(current),/仅本地视觉/)
+  await assert.rejects(run({...current,endpoint,tool:false}),/启用识图/)
+  await assert.rejects(run({...current,endpoint}),/许可/)
 })

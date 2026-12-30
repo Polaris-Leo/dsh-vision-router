@@ -1,9 +1,10 @@
+import '../scripts/isolated-env.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
-const source = readFileSync('src/client.js', 'utf8')
+const source = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8')
 function mount(orders = [], navigation = false) {
   let loader
   runInNewContext(source, {
@@ -207,7 +208,7 @@ test('choose from local DSH catalog without entering secrets, diagnostics preser
     /\bfetch\(|window\.confirm|XMLHttpRequest|WebSocket|@import|document\.createElement|h\(['"](?:input|button|dialog)['"]|Ollama|LM Studio|本地 OCR|免费兜底|检查更新/,
   )
   assert(
-    JSON.parse(readFileSync('package.json')).dsh.client.inject.includes(
+    JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).dsh.client.inject.includes(
       '@deepseek-ai/dsh-client-ui-primitives',
     ),
   )

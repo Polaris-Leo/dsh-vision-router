@@ -1,3 +1,4 @@
+import '../scripts/isolated-env.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -103,11 +104,11 @@ test('agent, turn, selected image, approval and cancellation boundaries', async 
 })
 
 test('distribution has no embedded addresses, install hooks or third-party dependencies', () => {
-  const pkg = JSON.parse(readFileSync('package.json'))
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
   assert.deepEqual(Object.keys(pkg.scripts), ['test'])
   assert(!pkg.dependencies && !pkg.optionalDependencies && !pkg.peerDependencies)
   for (const file of [...pkg.files, 'README.md', 'package.json', 'LICENSE']) {
-    const source = readFileSync(file, 'utf8')
+    const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
     if(file!=='src/screenshot.js') assert.doesNotMatch(source,/child_process/)
     else assert.match(source,/['"]\/usr\/sbin\/screencapture['"]/)
 

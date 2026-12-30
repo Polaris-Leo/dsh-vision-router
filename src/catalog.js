@@ -2,6 +2,8 @@
 // Read local snapshots of known adapters. Resolve credentials after approval.
 import { createHash } from 'node:crypto'
 
+export const bridgeProvider = 'vision-router-text'
+
 function address(base, protocol, id) {
   const url = URL.parse(base)
   if (
@@ -75,7 +77,7 @@ function arkModels(adapter, offer) {
 function routes(llm, add, only) {
   const stats = { providers: 0, text: 0, unsupported: 0, errors: 0 }
   for (const { id: provider, name } of llm?.listProviders?.() ?? []) {
-    if (only && provider !== only) continue
+    if (provider === bridgeProvider || (only && provider !== only)) continue
     stats.providers++
     try {
       const { adapter } = llm.registration(provider)

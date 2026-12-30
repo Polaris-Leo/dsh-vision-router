@@ -1,6 +1,6 @@
 {
   "name": "@nakiripolaris/dsh-vision-router",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "从 DSH 已配置模型选择视觉模型，逐次授权识别图片与桌面选区",
   "license": "MIT",
   "author": "Polaris-Leo",
@@ -24,6 +24,7 @@
   },
   "files": [
     "src/index.js",
+    "src/bridge.js",
     "src/settings.js",
     "src/vision.js",
     "src/client.js",

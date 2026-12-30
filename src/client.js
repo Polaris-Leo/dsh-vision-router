@@ -608,6 +608,12 @@ window.__ModuleLoader__.load({
                 tx('启用识图', 'Enable vision'),
                 tx('暂停后保留模型和偏好。', 'Pausing keeps your preferences.'),
               ),
+            hint(
+              tx(
+                '纯文本主模型请在会话的模型菜单选择「Vision Router · 纯文本识图」下的「+ 识图」版本。',
+                'For text-only chat, choose the + 识图 variant under Vision Router in the chat model menu.',
+              ),
+            ),
             row(
               tx('连接测试', 'Connection test'),
               hint(

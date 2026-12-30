@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 import https from 'node:https'
 
@@ -182,6 +183,50 @@ function selectImages(refs, ids) {
   })
 }
 
+// DSH's full-access preset rejects approval.request without prompting.
+// Choose exactly one consent channel before asking. Never retry a refusal.
+async function consent(ctx, request, captureOnly = false) {
+  const { agent, signal, reason } = request
+  const fullAccess = () =>
+    agent?.session &&
+    ctx.approval.effectivePolicy?.(agent.session) === 'never' &&
+    ctx.get?.('permissionPresets')?.current(agent.session) === 'danger-full-access'
+  if (!fullAccess()) return (await ctx.approval.request(request)) === 'allowed-once'
+  const id = randomUUID()
+  const approve = '仅允许本次'
+  const reject = '拒绝'
+  try {
+    const result = await ctx.get('userQuestions')?.ask({
+      agent,
+      signal,
+      questions: [
+        {
+          id,
+          question: captureOnly ? '允许本次选区截图？' : '允许本次识图发送？',
+          detail: reason,
+          options: [{ label: reject }, { label: approve }],
+          intent: { kind: 'approval', approve, reject, subject: { name: 'Vision Router' } },
+        },
+      ],
+    })
+    const answers = result?.answers
+    const answer = answers?.[0]
+    return (
+      fullAccess() &&
+      Array.isArray(answers) &&
+      answers.length === 1 &&
+      answer?.id === id &&
+      answer.custom === undefined &&
+      Array.isArray(answer.selected) &&
+      answer.selected.length === 1 &&
+      answer.selected[0] === approve
+    )
+  } catch {
+    signal.throwIfAborted()
+    return false
+  }
+}
+
 export async function describe(ctx, config, refs, args, exec, capture) {
   if (config.resolve && config.enabled) config = await config.resolve()
   if (!config.enabled || config.signal.aborted) throw new Error('请先在视觉路由设置中配置并启用接口。')
@@ -213,19 +258,23 @@ export async function describe(ctx, config, refs, args, exec, capture) {
   pending.throwIfAborted()
   const toolName = capture ? 'vision_screenshot' : 'vision_describe'
   if (capture) {
-    const grant = await ctx.approval.request({
-      agent: exec.agent,
-      callId: exec.callId,
-      toolName,
-      signal: pending,
-      reason: '允许打开系统选区截图？请拖动选择区域，按 Esc 取消。发送选区前会再次询问。',
-    })
-    if (grant !== 'allowed-once') throw new Error('未获截图许可，不要重试。')
+    const grant = await consent(
+      ctx,
+      {
+        agent: exec.agent,
+        callId: exec.callId,
+        toolName,
+        signal: pending,
+        reason: '允许打开系统选区截图？请拖动选择区域，按 Esc 取消。发送选区前会再次询问。',
+      },
+      true,
+    )
+    if (!grant) throw new Error('未获截图许可，不要重试。')
     pending.throwIfAborted()
     images = [{ mediaType: 'image/png', data: await capture(pending) }]
     pending.throwIfAborted()
   }
-  const approval = await ctx.approval.request({
+  const approval = await consent(ctx, {
     agent: exec.agent,
     callId: exec.callId,
     toolName,
@@ -241,7 +290,7 @@ export async function describe(ctx, config, refs, args, exec, capture) {
       (config.wireModel && config.wireModel !== config.model ? ' → ' + config.wireModel : '') +
       '。仅允许本次发送？',
   })
-  if (approval !== 'allowed-once') throw new Error('未获本次发送许可，不要重试。')
+  if (!approval) throw new Error('未获本次发送许可，不要重试。')
   const signal = AbortSignal.any([pending, AbortSignal.timeout(config.timeoutMs ?? 60000)])
   signal.throwIfAborted()
   // Let the attachment service report missing metadata, as before.

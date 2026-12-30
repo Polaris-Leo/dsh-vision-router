@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { settings } from './settings.js'
+import { registerBridge } from './bridge.js'
 import { describe } from './vision.js'
 
 import { captureSelection } from './screenshot.js'
@@ -30,7 +31,16 @@ export function apply(ctx) {
       unregister = undefined
     }
   }
-  const store = settings(join(ctx.profileContext.dir, 'polaris-vision-router'), ctx.llm, syncScreenshot, ctx)
+  const store = settings(
+    join(ctx.profileContext.dir, 'polaris-vision-router'),
+    ctx.llm,
+    () => {
+      syncScreenshot()
+      refreshBridge?.()
+    },
+    ctx,
+  )
+  const refreshBridge = registerBridge(ctx, store)
   ctx.effect(() => store.dispose)
   ctx.inject(['connection', 'webServer', 'settings'], (child) => {
     const web = child.extend({ webServer: child.get('webServer') })
